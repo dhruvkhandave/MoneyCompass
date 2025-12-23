@@ -45,7 +45,7 @@ export default function Home() {
               Sign In
             </Link>
             <Link
-              href="/signup"
+              href="/signin"
               className="rounded-full border border-zinc-200 bg-white/70 px-5 py-2 text-sm font-medium text-zinc-700 backdrop-blur transition hover:border-zinc-300 hover:text-zinc-900"
             >
               Create Account
