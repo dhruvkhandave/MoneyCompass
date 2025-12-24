@@ -1,71 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
-import { supabase } from "@/lib/supabase";
+import { useActionState } from "react";
+import { signUpAction } from "./actions";
+import SubmitButton from "./submit-button";
 
 export default function SignupPage() {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-  });
-
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setIsLoading(true);
-
-    const { email, password, firstName, lastName } = formData;
-
-    try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (signUpError) {
-        throw signUpError;
-      }
-
-      const userId = data.user?.id;
-
-      if (!userId) {
-        throw new Error("Unable to create user. Please try again.");
-      }
-
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: userId,
-        first_name: firstName,
-        last_name: lastName,
-      });
-
-      if (profileError) {
-        throw profileError;
-      }
-
-      router.push("/signin");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [state, formAction] = useActionState(signUpAction, { error: null });
   return (
     <div className="min-h-screen bg-[#f6f7f9] text-zinc-900">
       <div className="relative overflow-hidden">
@@ -129,7 +70,7 @@ export default function SignupPage() {
 
           <div className="w-full max-w-xl">
             <div className="rounded-3xl border border-zinc-200 bg-white/80 p-8 shadow-[0_28px_70px_rgba(15,23,42,0.08)] backdrop-blur">
-              <form className="grid gap-5" onSubmit={handleSubmit}>
+              <form className="grid gap-5" action={formAction}>
                 <div className="grid gap-2">
                   <label
                     htmlFor="firstName"
@@ -143,8 +84,6 @@ export default function SignupPage() {
                     type="text"
                     autoComplete="given-name"
                     required
-                    value={formData.firstName}
-                    onChange={handleChange}
                     className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
                     placeholder="Jane"
                   />
@@ -162,8 +101,6 @@ export default function SignupPage() {
                     type="text"
                     autoComplete="family-name"
                     required
-                    value={formData.lastName}
-                    onChange={handleChange}
                     className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
                     placeholder="Doe"
                   />
@@ -181,8 +118,6 @@ export default function SignupPage() {
                     type="email"
                     autoComplete="email"
                     required
-                    value={formData.email}
-                    onChange={handleChange}
                     className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
                     placeholder="jane@company.com"
                   />
@@ -200,24 +135,16 @@ export default function SignupPage() {
                     type="password"
                     autoComplete="new-password"
                     required
-                    value={formData.password}
-                    onChange={handleChange}
                     className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
                     placeholder="Create a password"
                   />
                 </div>
-                {error ? (
+                {state.error ? (
                   <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {error}
+                    {state.error}
                   </p>
                 ) : null}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="mt-2 inline-flex h-12 items-center justify-center rounded-full bg-emerald-500 px-6 text-base font-semibold text-white shadow-[0_16px_40px_rgba(16,185,129,0.35)] transition hover:-translate-y-0.5 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  {isLoading ? "Creating..." : "Create Account"}
-                </button>
+                <SubmitButton label="Create Account" pendingLabel="Creating..." />
                 <Link
                   href="/signin"
                   className="text-center text-sm font-medium text-zinc-500 transition hover:text-zinc-700"
